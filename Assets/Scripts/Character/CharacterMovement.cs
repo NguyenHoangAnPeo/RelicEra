@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class CharacterMovement : BaseMonoBehaviour, IMovementMotor, IJumpMovement
+public class CharacterMovement : BaseMonoBehaviour, IMovementMotor, IJumpMovement, IEnemyMovement
 {
     [Header("References")]
     [SerializeField] protected Rigidbody2D _rigidbody2D;
@@ -91,6 +91,29 @@ public class CharacterMovement : BaseMonoBehaviour, IMovementMotor, IJumpMovemen
         );
 
         this.FaceMoveDirection(horizontalDirection);
+    }
+
+
+    public virtual void MoveTo(Vector2 targetPosition, float speed, float stopDistance)
+    {
+        float currentX = this._rigidbody2D == null
+            ? this.transform.position.x
+            : this._rigidbody2D.position.x;
+        float horizontalDistance = targetPosition.x - currentX;
+
+        if (Mathf.Abs(horizontalDistance) <= stopDistance)
+        {
+            this.StopHorizontal();
+            return;
+        }
+
+        this.Move(Vector2.right * Mathf.Sign(horizontalDistance), speed);
+    }
+
+
+    public virtual void StopMovement()
+    {
+        this.StopHorizontal();
     }
 
 

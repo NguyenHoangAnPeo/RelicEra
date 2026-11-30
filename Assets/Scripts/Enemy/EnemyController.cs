@@ -12,13 +12,16 @@ public class EnemyController : BaseMonoBehaviour
     [SerializeField] protected Transform _target;
     public Transform Target => _target;
 
-    [SerializeField] protected CharacterMovement _movement;
-    public CharacterMovement Movement => _movement;
+    [SerializeField] protected MonoBehaviour _movement;
+    public IEnemyMovement Movement => _enemyMovement;
+
+    protected IEnemyMovement _enemyMovement;
 
     [SerializeField] protected Health _health;
     public Health Health => _health;
 
     [SerializeField] protected EnemyPatrol _enemyPatrol;
+    public EnemyPatrol EnemyPatrol => _enemyPatrol;
 
     [Header("Patrol")]
     [SerializeField, Min(0f)] protected float _patrolDistance = 2f;
@@ -52,6 +55,12 @@ public class EnemyController : BaseMonoBehaviour
         LoadEnemyPatrol();
     }
 
+    protected override void Awake()
+    {
+        base.Awake();
+        CacheMovement();
+    }
+
     protected override void ResetValue()
     {
         base.ResetValue();
@@ -62,12 +71,12 @@ public class EnemyController : BaseMonoBehaviour
 
     protected virtual void Update()
     {
-        if (_movement == null)
+        if (_enemyMovement == null)
             return;
 
         if (_health != null && _health.IsDead)
         {
-            _movement.StopHorizontal();
+            _enemyMovement.StopMovement();
             return;
         }
 
@@ -76,7 +85,7 @@ public class EnemyController : BaseMonoBehaviour
 
     protected virtual void FixedUpdate()
     {
-        if (_movement == null || (_health != null && _health.IsDead))
+        if (_enemyMovement == null || (_health != null && _health.IsDead))
             return;
 
         switch (_state)
@@ -122,25 +131,26 @@ public class EnemyController : BaseMonoBehaviour
         else if (_patrolDirection < 0 && transform.position.x <= leftBound)
             _patrolDirection = 1;
 
-        _movement.Move(Vector2.right * _patrolDirection, _patrolSpeed);
+        _enemyMovement.Move(Vector2.right * _patrolDirection, _patrolSpeed);
     }
 
     protected virtual void ChaseTarget()
     {
         if (_target == null)
         {
-            _movement.StopHorizontal();
+            _enemyMovement.StopMovement();
             return;
         }
 
-        float horizontalDistance = _target.position.x - transform.position.x;
-        if (Mathf.Abs(horizontalDistance) <= _stopDistance)
+        Vector2 offset = _target.position - transform.position;
+        int chaseDirection = offset.x > 0f ? 1 : -1;
+        if (_enemyPatrol != null && !_enemyPatrol.HasGroundAhead(chaseDirection))
         {
-            _movement.StopHorizontal();
+            _enemyMovement.StopMovement();
             return;
         }
 
-        _movement.Move(Vector2.right * Mathf.Sign(horizontalDistance), _chaseSpeed);
+        _enemyMovement.MoveTo(_target.position, _chaseSpeed, _stopDistance);
     }
 
     protected virtual void LoadMovement()
@@ -148,7 +158,20 @@ public class EnemyController : BaseMonoBehaviour
         if (_movement != null)
             return;
 
-        _movement = GetComponentInChildren<CharacterMovement>(true);
+        MonoBehaviour[] components = GetComponentsInChildren<MonoBehaviour>(true);
+        foreach (MonoBehaviour component in components)
+        {
+            if (component is IEnemyMovement)
+            {
+                _movement = component;
+                return;
+            }
+        }
+    }
+
+    protected virtual void CacheMovement()
+    {
+        _enemyMovement = _movement as IEnemyMovement;
     }
 
     protected virtual void LoadHealth()
@@ -164,6 +187,6 @@ public class EnemyController : BaseMonoBehaviour
         if (_enemyPatrol != null)
             return;
 
-        _enemyPatrol = GetComponent<EnemyPatrol>();
+        _enemyPatrol = GetComponentInChildren<EnemyPatrol>();
     }
 }

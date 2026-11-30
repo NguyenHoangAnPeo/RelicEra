@@ -1,10 +1,14 @@
 using UnityEngine;
 
-public class EnemyPatrol : MonoBehaviour
+public class EnemyPatrol : BaseMonoBehaviour
 {
     [Header("References")]
+    [SerializeField] protected EnemyController _enemyController;
+    public EnemyController EnemyController => _enemyController;
     [SerializeField] protected CharacterMovement _movement;
+    public CharacterMovement CharacterMovement => _movement;
     [SerializeField] protected Collider2D _collider2D;
+    public Collider2D Collider2D => _collider2D;
 
     [Header("Ground Detection")]
     [SerializeField] protected LayerMask _groundLayer;
@@ -14,9 +18,9 @@ public class EnemyPatrol : MonoBehaviour
 
     protected int _direction = 1;
 
-    protected virtual void Awake()
+    protected override void Awake()
     {
-        LoadComponents();
+        base.Awake();
 
         if (_movement != null && !_movement.IsFacingRight)
             _direction = -1;
@@ -27,16 +31,24 @@ public class EnemyPatrol : MonoBehaviour
         if (_movement == null || _collider2D == null)
             return;
 
-        if (IsEdgeAhead() || IsObstacleAhead())
+        if (IsEdgeAhead(_direction) || IsObstacleAhead())
             _direction *= -1;
 
         _movement.Move(Vector2.right * _direction, speed);
     }
 
-    protected virtual bool IsEdgeAhead()
+    public virtual bool HasGroundAhead(int direction)
+    {
+        if (_collider2D == null)
+            return false;
+
+        return !IsEdgeAhead(direction);
+    }
+
+    protected virtual bool IsEdgeAhead(int direction)
     {
         Bounds bounds = _collider2D.bounds;
-        float probeX = _direction > 0
+        float probeX = direction > 0
             ? bounds.max.x + _edgeOffset
             : bounds.min.x - _edgeOffset;
         Vector2 origin = new Vector2(probeX, bounds.min.y + _edgeOffset);
@@ -55,13 +67,16 @@ public class EnemyPatrol : MonoBehaviour
         return Physics2D.Raycast(origin, Vector2.right * _direction, _obstacleCheckDistance, _groundLayer);
     }
 
-    protected virtual void LoadComponents()
+    protected override void LoadComponents()
     {
-        if (_movement == null)
-            _movement = GetComponentInChildren<CharacterMovement>(true);
+        if (_enemyController == null)
+            _enemyController = GetComponentInParent<EnemyController>(true);
+
+        if (_movement == null && _enemyController != null)
+            _movement = _enemyController.Movement as CharacterMovement;
 
         if (_collider2D == null)
-            _collider2D = GetComponentInChildren<Collider2D>(true);
+            _collider2D = GetComponentInParent<Collider2D>(true);
     }
 
     protected virtual void OnDrawGizmosSelected()
