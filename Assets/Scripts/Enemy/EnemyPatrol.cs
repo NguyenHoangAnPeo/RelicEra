@@ -45,6 +45,12 @@ public class EnemyPatrol : BaseMonoBehaviour
         return !IsEdgeAhead(direction);
     }
 
+    public virtual bool IsTargetInFront(Vector2 targetPosition)
+    {
+        float horizontalOffset = targetPosition.x - transform.position.x;
+        return horizontalOffset * _direction > 0f;
+    }
+
     protected virtual bool IsEdgeAhead(int direction)
     {
         Bounds bounds = _collider2D.bounds;

@@ -1,11 +1,12 @@
+
 using UnityEngine;
 
 public class EnemyController : BaseMonoBehaviour
 {
     protected enum EnemyState
     {
-        Patrol, //Tuan tra
-        Chase   //Duoi theo
+        Patrol,
+        Chase
     }
 
     [Header("References")]
@@ -13,9 +14,8 @@ public class EnemyController : BaseMonoBehaviour
     public Transform Target => _target;
 
     [SerializeField] protected MonoBehaviour _movement;
-    public IEnemyMovement Movement => _enemyMovement;
-
     protected IEnemyMovement _enemyMovement;
+    public IEnemyMovement Movement => _enemyMovement;
 
     [SerializeField] protected Health _health;
     public Health Health => _health;
@@ -50,9 +50,14 @@ public class EnemyController : BaseMonoBehaviour
     protected override void LoadComponents()
     {
         base.LoadComponents();
+
         LoadMovement();
-        LoadHealth();
-        LoadEnemyPatrol();
+
+        if (_health == null)
+            _health = GetComponentInChildren<Health>(true);
+
+        if (_enemyPatrol == null)
+            _enemyPatrol = GetComponentInChildren<EnemyPatrol>(true);
     }
 
     protected override void Awake()
@@ -64,6 +69,7 @@ public class EnemyController : BaseMonoBehaviour
     protected override void ResetValue()
     {
         base.ResetValue();
+
         _patrolOrigin = transform.position;
         _state = EnemyState.Patrol;
         _patrolDirection = 1;
@@ -93,6 +99,7 @@ public class EnemyController : BaseMonoBehaviour
             case EnemyState.Patrol:
                 Patrol();
                 break;
+
             case EnemyState.Chase:
                 ChaseTarget();
                 break;
@@ -107,12 +114,38 @@ public class EnemyController : BaseMonoBehaviour
             return;
         }
 
-        float distance = Vector2.Distance(transform.position, _target.position);
+        switch (_state)
+        {
+            case EnemyState.Patrol:
+                if (CanDetectTarget())
+                    _state = EnemyState.Chase;
+                break;
 
-        if (_state == EnemyState.Patrol && distance <= _detectionRange)
-            _state = EnemyState.Chase;
-        else if (_state == EnemyState.Chase && distance >= _loseTargetRange)
-            _state = EnemyState.Patrol;
+            case EnemyState.Chase:
+                if (ShouldLoseTarget())
+                    _state = EnemyState.Patrol;
+                break;
+        }
+    }
+
+    protected virtual bool CanDetectTarget()
+    {
+        float sqrDistance = ((Vector2)_target.position -
+            (Vector2)transform.position).sqrMagnitude;
+
+        if (sqrDistance > _detectionRange * _detectionRange)
+            return false;
+
+        return _enemyPatrol == null ||
+            _enemyPatrol.IsTargetInFront(_target.position);
+    }
+
+    protected virtual bool ShouldLoseTarget()
+    {
+        float sqrDistance = ((Vector2)_target.position -
+            (Vector2)transform.position).sqrMagnitude;
+
+        return sqrDistance >= _loseTargetRange * _loseTargetRange;
     }
 
     protected virtual void Patrol()
@@ -142,9 +175,10 @@ public class EnemyController : BaseMonoBehaviour
             return;
         }
 
-        Vector2 offset = _target.position - transform.position;
-        int chaseDirection = offset.x > 0f ? 1 : -1;
-        if (_enemyPatrol != null && !_enemyPatrol.HasGroundAhead(chaseDirection))
+        int chaseDirection = _target.position.x > transform.position.x ? 1 : -1;
+
+        if (_enemyPatrol != null &&
+            !_enemyPatrol.HasGroundAhead(chaseDirection))
         {
             _enemyMovement.StopMovement();
             return;
@@ -159,6 +193,7 @@ public class EnemyController : BaseMonoBehaviour
             return;
 
         MonoBehaviour[] components = GetComponentsInChildren<MonoBehaviour>(true);
+
         foreach (MonoBehaviour component in components)
         {
             if (component is IEnemyMovement)
@@ -172,21 +207,8 @@ public class EnemyController : BaseMonoBehaviour
     protected virtual void CacheMovement()
     {
         _enemyMovement = _movement as IEnemyMovement;
-    }
 
-    protected virtual void LoadHealth()
-    {
-        if (_health != null)
-            return;
-
-        _health = GetComponentInChildren<Health>(true);
-    }
-
-    protected virtual void LoadEnemyPatrol()
-    {
-        if (_enemyPatrol != null)
-            return;
-
-        _enemyPatrol = GetComponentInChildren<EnemyPatrol>();
+        if (_enemyMovement == null)
+            Debug.LogError("EnemyController: Movement does not implement IEnemyMovement.", this);
     }
 }
