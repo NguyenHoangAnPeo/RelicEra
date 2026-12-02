@@ -6,7 +6,8 @@ public class EnemyController : BaseMonoBehaviour
     protected enum EnemyState
     {
         Patrol,
-        Chase
+        Chase,
+        Attack
     }
 
     [Header("References")]
@@ -22,6 +23,9 @@ public class EnemyController : BaseMonoBehaviour
 
     [SerializeField] protected EnemyPatrol _enemyPatrol;
     public EnemyPatrol EnemyPatrol => _enemyPatrol;
+
+    [SerializeField] protected AttackController _attackController;
+    public AttackController AttackController => _attackController;
 
     [Header("Patrol")]
     [SerializeField, Min(0f)] protected float _patrolDistance = 2f;
@@ -43,6 +47,10 @@ public class EnemyController : BaseMonoBehaviour
     [SerializeField, Min(0f)] protected float _stopDistance = 0.8f;
     public float StopDistance => _stopDistance;
 
+    [Header("Attack")]
+    [SerializeField, Min(0f)] protected float _attackRange = 1f;
+    public float AttackRange => _attackRange;
+
     protected EnemyState _state;
     protected Vector2 _patrolOrigin;
     protected int _patrolDirection = 1;
@@ -58,6 +66,9 @@ public class EnemyController : BaseMonoBehaviour
 
         if (_enemyPatrol == null)
             _enemyPatrol = GetComponentInChildren<EnemyPatrol>(true);
+
+        if (_attackController == null)
+            _attackController = GetComponentInChildren<AttackController>(true);
     }
 
     protected override void Awake()
@@ -103,6 +114,10 @@ public class EnemyController : BaseMonoBehaviour
             case EnemyState.Chase:
                 ChaseTarget();
                 break;
+
+            case EnemyState.Attack:
+                _enemyMovement.StopMovement();
+                break;
         }
     }
 
@@ -124,6 +139,17 @@ public class EnemyController : BaseMonoBehaviour
             case EnemyState.Chase:
                 if (ShouldLoseTarget())
                     _state = EnemyState.Patrol;
+                else if (IsTargetInAttackRange())
+                    _state = EnemyState.Attack;
+                break;
+
+            case EnemyState.Attack:
+                if (ShouldLoseTarget())
+                    _state = EnemyState.Patrol;
+                else if (!IsTargetInAttackRange())
+                    _state = EnemyState.Chase;
+                else if (_attackController != null)
+                    _attackController.TryAttack();
                 break;
         }
     }
@@ -146,6 +172,17 @@ public class EnemyController : BaseMonoBehaviour
             (Vector2)transform.position).sqrMagnitude;
 
         return sqrDistance >= _loseTargetRange * _loseTargetRange;
+    }
+
+    protected virtual bool IsTargetInAttackRange()
+    {
+        if (_target == null)
+            return false;
+
+        float sqrDistance = ((Vector2)_target.position -
+            (Vector2)transform.position).sqrMagnitude;
+
+        return sqrDistance <= _attackRange * _attackRange;
     }
 
     protected virtual void Patrol()
