@@ -13,9 +13,17 @@ public abstract class WeaponDefinitionSO : ScriptableObject
 
     [Header("Combat")]
     [SerializeField] protected float _damage = 10f;
-    [SerializeField] protected float _attackCooldown = 0.5f;
 
     public float Damage => _damage;
+    [Header("Attack Timing")]
+    [SerializeField] private float _attackDuration = 0.6f;
+    [SerializeField] private float _hitboxStartTime = 0.15f;
+    [SerializeField] private float _hitboxDuration = 0.2f;
+    [SerializeField] private float _attackCooldown = 2f;
+
+    public float AttackDuration => _attackDuration;
+    public float HitboxStartTime => _hitboxStartTime;
+    public float HitboxDuration => _hitboxDuration;
     public float AttackCooldown => _attackCooldown;
 
     [Header("Visual")]

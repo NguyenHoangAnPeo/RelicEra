@@ -6,7 +6,7 @@ public abstract class HitBox : BaseMonoBehaviour
 
     public float Damage => _damage;
 
-    public virtual void BeginAttack(float damage)
+    public virtual void BeginAttack(float damage, float hitboxStartTime, float hitboxDuration)
     {
         this._damage = damage;
     }

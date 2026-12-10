@@ -9,7 +9,7 @@ public class WeaponController : BaseMonoBehaviour
     public HitBox WeaponHitbox => _weaponHitbox;
 
     protected IWeaponAttackBehavior _attackBehavior;
-    protected float _nextAttackTime;
+    [SerializeField]protected float _nextAttackTime;
 
     protected override void Awake()
     {
@@ -27,7 +27,7 @@ public class WeaponController : BaseMonoBehaviour
     {
         _weaponData = weapon;
         _attackBehavior = weapon == null ? null : weapon.CreateAttackBehavior();
-        _nextAttackTime = 0f;
+        _nextAttackTime = 3f;
     }
 
     public bool TryAttack()

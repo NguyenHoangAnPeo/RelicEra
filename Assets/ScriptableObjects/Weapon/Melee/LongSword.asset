@@ -16,6 +16,9 @@ MonoBehaviour:
   _weaponName: LongSword
   _icon: {fileID: 0}
   _damage: 10
+  _attackDuration: 0.8
+  _hitboxStartTime: 0.15
+  _hitboxDuration: 0.2
   _attackCooldown: 0.5
   _weaponPrefab: {fileID: 6684868420424107948, guid: 2ce475d2b4e73554da9e253903433c01, type: 3}
   _hitboxSize: {x: 1, y: 1}

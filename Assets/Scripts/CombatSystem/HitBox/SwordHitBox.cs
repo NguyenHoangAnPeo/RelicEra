@@ -5,7 +5,6 @@ using UnityEngine;
 public class SwordHitBox : HitBox
 {
     [SerializeField] private Collider2D _collider;
-    [SerializeField, Min(0.01f)] private float _attackDuration = 0.15f;
     private readonly HashSet<IDamageable> _damagedTargets = new HashSet<IDamageable>();
     // Keep one timer so an earlier attack cannot disable the collider during a newer attack.
     private Coroutine _endAttackCoroutine;
@@ -26,9 +25,9 @@ public class SwordHitBox : HitBox
             this._collider.enabled = false;
     }
 
-    public override void BeginAttack(float damage)
+    public override void BeginAttack(float damage, float hitboxStartTime, float hitboxDuration)
     {
-        base.BeginAttack(damage);
+        base.BeginAttack(damage, hitboxStartTime, hitboxDuration);
         this._damagedTargets.Clear();
 
         // Restart the timer whenever a new attack begins.
@@ -41,8 +40,9 @@ public class SwordHitBox : HitBox
         if (this._collider == null)
             return;
 
-        this._collider.enabled = true;
-        this._endAttackCoroutine = StartCoroutine(this.EndAttackAfterDelay());
+        this._collider.enabled = false;
+        this._endAttackCoroutine = StartCoroutine(
+            this.RunHitboxWindow(hitboxStartTime, hitboxDuration));
     }
 
     public override void EndAttack()
@@ -57,9 +57,19 @@ public class SwordHitBox : HitBox
             this._collider.enabled = false;
     }
 
-    private IEnumerator EndAttackAfterDelay()
+    private IEnumerator RunHitboxWindow(float startTime, float duration)
     {
-        yield return new WaitForSeconds(this._attackDuration);
+        if (startTime > 0f)
+            yield return new WaitForSeconds(startTime);
+
+        if (this._collider == null)
+        {
+            this._endAttackCoroutine = null;
+            yield break;
+        }
+
+        this._collider.enabled = true;
+        yield return new WaitForSeconds(duration);
 
         if (this._collider != null)
             this._collider.enabled = false;

@@ -7,7 +7,8 @@ public class EnemyController : BaseMonoBehaviour
     {
         Patrol,
         Chase,
-        Attack
+        Attack,
+        Recovery
     }
 
     [Header("References")]
@@ -51,7 +52,10 @@ public class EnemyController : BaseMonoBehaviour
     [SerializeField, Min(0f)] protected float _attackRange = 1f;
     public float AttackRange => _attackRange;
 
+    [SerializeField, Range(1f, 2f)] protected float _attackRecoveryDuration = 1.5f;
+
     protected EnemyState _state;
+    protected float _attackStateTimer;
     protected Vector2 _patrolOrigin;
     protected int _patrolDirection = 1;
 
@@ -118,6 +122,10 @@ public class EnemyController : BaseMonoBehaviour
             case EnemyState.Attack:
                 _enemyMovement.StopMovement();
                 break;
+
+            case EnemyState.Recovery:
+                _enemyMovement.StopMovement();
+                break;
         }
     }
 
@@ -144,12 +152,45 @@ public class EnemyController : BaseMonoBehaviour
                 break;
 
             case EnemyState.Attack:
-                if (ShouldLoseTarget())
+                if (_attackStateTimer > 0f)
+                {
+                    _attackStateTimer -= Time.deltaTime;
+                    if (_attackStateTimer <= 0f)
+                    {
+                        _state = EnemyState.Recovery;
+                        _attackStateTimer = _attackRecoveryDuration;
+                    }
+                }
+                else if (ShouldLoseTarget())
                     _state = EnemyState.Patrol;
                 else if (!IsTargetInAttackRange())
                     _state = EnemyState.Chase;
-                else if (_attackController != null)
-                    _attackController.TryAttack();
+                else if (_attackController != null && _attackController.TryAttack())
+                {
+                    WeaponController weapon = _attackController.CurrentWeapon;
+                    _attackStateTimer = weapon != null && weapon.WeaponData != null
+                        ? weapon.WeaponData.AttackDuration
+                        : 0f;
+
+                    if (_attackStateTimer <= 0f)
+                    {
+                        _state = EnemyState.Recovery;
+                        _attackStateTimer = _attackRecoveryDuration;
+                    }
+                }
+                break;
+
+            case EnemyState.Recovery:
+                _attackStateTimer -= Time.deltaTime;
+                if (_attackStateTimer <= 0f)
+                {
+                    if (ShouldLoseTarget())
+                        _state = EnemyState.Patrol;
+                    else if (IsTargetInAttackRange())
+                        _state = EnemyState.Attack;
+                    else
+                        _state = EnemyState.Chase;
+                }
                 break;
         }
     }

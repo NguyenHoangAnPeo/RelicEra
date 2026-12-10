@@ -125,7 +125,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SwordHitBox
   _damage: 10
   _collider: {fileID: 6641841770606074784}
-  _attackDuration: 0.15
 --- !u!1 &6020268112511992393
 GameObject:
   m_ObjectHideFlags: 0

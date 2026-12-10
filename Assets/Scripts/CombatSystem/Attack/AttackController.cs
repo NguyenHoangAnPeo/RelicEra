@@ -4,6 +4,10 @@ public class AttackController : BaseMonoBehaviour
 {
     [SerializeField] private WeaponEquipmentController _weaponEquipmentController;
 
+    public WeaponController CurrentWeapon => _weaponEquipmentController != null
+        ? _weaponEquipmentController.CurrentWeapon
+        : null;
+
     protected override void LoadComponents()
     {
         base.LoadComponents();
@@ -12,11 +16,7 @@ public class AttackController : BaseMonoBehaviour
 
     public bool TryAttack()
     {
-        WeaponController weaponController = _weaponEquipmentController != null
-            ? _weaponEquipmentController.CurrentWeapon
-            : null;
-
-        return weaponController != null && weaponController.TryAttack();
+        return this.CurrentWeapon != null && this.CurrentWeapon.TryAttack();
     }
 
     private void LoadWeaponEquipmentController()

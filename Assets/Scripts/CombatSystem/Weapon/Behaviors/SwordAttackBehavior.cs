@@ -9,7 +9,11 @@ public class SwordAttackBehavior : IWeaponAttackBehavior
         if (swordHitBox == null)
             return false;
 
-        swordHitBox.BeginAttack(weaponController.WeaponData.Damage);
+        var weaponData = weaponController.WeaponData;
+        swordHitBox.BeginAttack(
+            weaponData.Damage,
+            weaponData.HitboxStartTime,
+            weaponData.HitboxDuration);
         return true;
     }
 }
