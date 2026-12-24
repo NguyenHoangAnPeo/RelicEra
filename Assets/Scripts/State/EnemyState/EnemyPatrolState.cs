@@ -23,7 +23,7 @@ public class EnemyPatrolState : IPhysicsState
 
     public void FixedUpdate()
     {
-        _enemy.Patrol();
+        _enemy.EnemyPatrol?.Patrol();
     }
 
     public void Exit()

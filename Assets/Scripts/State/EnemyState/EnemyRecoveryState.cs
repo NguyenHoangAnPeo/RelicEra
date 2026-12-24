@@ -15,7 +15,7 @@ public class EnemyRecoveryState : IPhysicsState
         _remaining -= UnityEngine.Time.deltaTime;
         if (_remaining > 0f) return;
 
-        if (_enemy.ShouldLoseTarget())
+        if (_enemy.EnemyChase.ShouldLoseTarget())
             _enemy.StateMachine.ChangeState(_enemy.PatrolState);
         else if (_enemy.IsTargetInAttackRange())
             _enemy.StateMachine.ChangeState(_enemy.AttackState);

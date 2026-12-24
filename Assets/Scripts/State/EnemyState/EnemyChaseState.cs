@@ -11,7 +11,7 @@ public class EnemyChaseState : IPhysicsState
 
     public void Update()
     {
-        if (_enemy.ShouldLoseTarget())
+        if (_enemy.EnemyChase.ShouldLoseTarget())
         {
             _enemy.StateMachine.ChangeState(_enemy.PatrolState);
             return;
@@ -21,7 +21,7 @@ public class EnemyChaseState : IPhysicsState
             _enemy.StateMachine.ChangeState(_enemy.AttackState);
     }
 
-    public void FixedUpdate() => _enemy.ChaseTarget();
+    public void FixedUpdate() => _enemy.EnemyChase.Chase();
 
     public void Exit() { }
 }

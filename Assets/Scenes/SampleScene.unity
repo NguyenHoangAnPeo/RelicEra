@@ -206,6 +206,7 @@ GameObject:
   - component: {fileID: 295248323}
   - component: {fileID: 295248322}
   - component: {fileID: 295248326}
+  - component: {fileID: 1876432091}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -382,15 +383,29 @@ MonoBehaviour:
   _movement: {fileID: 1773456744}
   _health: {fileID: 1285435748}
   _enemyPatrol: {fileID: 1274011961}
+  _enemyChase: {fileID: 1876432091}
   _attackController: {fileID: 893670248}
   _patrolDistance: 2
   _patrolSpeed: 1.5
   _detectionRange: 5
+  _attackRange: 3
+  _attackRecoveryDuration: 1.5
+--- !u!114 &1876432091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 295248321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98667c4f522f14048a6660812b566373, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyChase
+  _enemyController: {fileID: 295248326}
   _loseTargetRange: 7
   _chaseSpeed: 4
   _stopDistance: 3
-  _attackRange: 3
-  _attackRecoveryDuration: 1.5
 --- !u!1 &494627298
 GameObject:
   m_ObjectHideFlags: 0

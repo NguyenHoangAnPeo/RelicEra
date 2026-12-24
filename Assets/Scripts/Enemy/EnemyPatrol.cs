@@ -10,6 +10,11 @@ public class EnemyPatrol : BaseMonoBehaviour
     [SerializeField] protected Collider2D _collider2D;
     public Collider2D Collider2D => _collider2D;
 
+    [Header("Patrol")]
+    [SerializeField, Min(0f)] protected float _patrolSpeed = 1.5f;
+    [SerializeField] protected bool _limitPatrolDistance;
+    [SerializeField, Min(0f)] protected float _patrolDistance = 2f;
+
     [Header("Ground Detection")]
     [SerializeField] protected LayerMask _groundLayer;
     [SerializeField, Min(0.01f)] protected float _groundCheckDistance = 0.2f;
@@ -17,24 +22,40 @@ public class EnemyPatrol : BaseMonoBehaviour
     [SerializeField, Min(0.01f)] protected float _obstacleCheckDistance = 0.1f;
 
     protected int _direction = 1;
+    protected float _patrolOriginX;
 
     protected override void Awake()
     {
         base.Awake();
 
+        _patrolOriginX = _enemyController != null
+            ? _enemyController.transform.position.x
+            : transform.position.x;
+
         if (_movement != null && !_movement.IsFacingRight)
             _direction = -1;
     }
 
-    public virtual void Patrol(float speed)
+    public virtual void Patrol()
     {
         if (_movement == null || _collider2D == null)
             return;
 
-        if (IsEdgeAhead(_direction) || IsObstacleAhead())
+        if (_limitPatrolDistance && _patrolDistance <= 0f)
+        {
+            _movement.StopHorizontal();
+            return;
+        }
+
+        float currentX = _movement.transform.position.x;
+        bool atBoundary = _limitPatrolDistance &&
+            ((_direction > 0 && currentX >= _patrolOriginX + _patrolDistance) ||
+             (_direction < 0 && currentX <= _patrolOriginX - _patrolDistance));
+
+        if (atBoundary || IsEdgeAhead(_direction) || IsObstacleAhead())
             _direction *= -1;
 
-        _movement.Move(Vector2.right * _direction, speed);
+        _movement.Move(Vector2.right * _direction, _patrolSpeed);
     }
 
     public virtual bool HasGroundAhead(int direction)
@@ -79,7 +100,7 @@ public class EnemyPatrol : BaseMonoBehaviour
             _enemyController = GetComponentInParent<EnemyController>(true);
 
         if (_movement == null && _enemyController != null)
-            _movement = _enemyController.Movement as CharacterMovement;
+            _movement = _enemyController.GetComponentInChildren<CharacterMovement>(true);
 
         if (_collider2D == null)
             _collider2D = GetComponentInParent<Collider2D>(true);

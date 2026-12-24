@@ -16,6 +16,9 @@ public class EnemyController : BaseMonoBehaviour
     [SerializeField] protected EnemyPatrol _enemyPatrol;
     public EnemyPatrol EnemyPatrol => _enemyPatrol;
 
+    [SerializeField] protected EnemyChase _enemyChase;
+    public EnemyChase EnemyChase => _enemyChase;
+
     [SerializeField] protected AttackController _attackController;
     public AttackController AttackController => _attackController;
 
@@ -30,30 +33,14 @@ public class EnemyController : BaseMonoBehaviour
     public EnemyAttackState AttackState => _attackState;
     public EnemyRecoveryState RecoveryState => _recoveryState;
 
-    [Header("Patrol")]
-    [SerializeField, Min(0f)] protected float _patrolDistance = 2f;
-    public float PatrolDistance => _patrolDistance;
-    [SerializeField, Min(0f)] protected float _patrolSpeed = 1.5f;
-    public float PatrolSpeed => _patrolSpeed;
-
     [Header("Chase")]
     [SerializeField, Min(0f)] protected float _detectionRange = 5f;
     public float DetectionRange => _detectionRange;
-    [SerializeField, Min(0f)] protected float _loseTargetRange = 7f;
-    public float LoseTargetRange => _loseTargetRange;
-    [SerializeField, Min(0f)] protected float _chaseSpeed = 4f;
-    public float ChaseSpeed => _chaseSpeed;
-    [SerializeField, Min(0f)] protected float _stopDistance = 0.8f;
-    public float StopDistance => _stopDistance;
-
     [Header("Attack")]
     [SerializeField, Min(0f)] protected float _attackRange = 1f;
     public float AttackRange => _attackRange;
     [SerializeField, Range(1f, 2f)] protected float _attackRecoveryDuration = 1.5f;
     public float RecoveryDuration => _attackRecoveryDuration;
-
-    protected Vector2 _patrolOrigin;
-    protected int _patrolDirection = 1;
 
     protected override void LoadComponents()
     {
@@ -63,6 +50,8 @@ public class EnemyController : BaseMonoBehaviour
             _health = GetComponentInChildren<Health>(true);
         if (_enemyPatrol == null)
             _enemyPatrol = GetComponentInChildren<EnemyPatrol>(true);
+        if (_enemyChase == null)
+            _enemyChase = GetComponentInChildren<EnemyChase>(true);
         if (_attackController == null)
             _attackController = GetComponentInChildren<AttackController>(true);
     }
@@ -71,18 +60,13 @@ public class EnemyController : BaseMonoBehaviour
     {
         base.Awake();
         CacheMovement();
+        if (_enemyChase == null)
+            _enemyChase = gameObject.AddComponent<EnemyChase>();
         _patrolState = new EnemyPatrolState(this, () => _stateMachine.ChangeState(_chaseState));
         _chaseState = new EnemyChaseState(this);
         _attackState = new EnemyAttackState(this);
         _recoveryState = new EnemyRecoveryState(this);
         _stateMachine.ChangeState(_patrolState);
-    }
-
-    protected override void ResetValue()
-    {
-        base.ResetValue();
-        _patrolOrigin = transform.position;
-        _patrolDirection = 1;
     }
 
     protected virtual void Update()
@@ -124,50 +108,11 @@ public class EnemyController : BaseMonoBehaviour
         return _enemyPatrol == null || _enemyPatrol.IsTargetInFront(_target.position);
     }
 
-    public virtual bool ShouldLoseTarget()
-    {
-        if (_target == null) return true;
-        float sqrDistance = ((Vector2)_target.position - (Vector2)transform.position).sqrMagnitude;
-        return sqrDistance >= _loseTargetRange * _loseTargetRange;
-    }
-
     public virtual bool IsTargetInAttackRange()
     {
         if (_target == null) return false;
         float sqrDistance = ((Vector2)_target.position - (Vector2)transform.position).sqrMagnitude;
         return sqrDistance <= _attackRange * _attackRange;
-    }
-
-    public virtual void Patrol()
-    {
-        if (_enemyPatrol != null)
-        {
-            _enemyPatrol.Patrol(_patrolSpeed);
-            return;
-        }
-        float leftBound = _patrolOrigin.x - _patrolDistance;
-        float rightBound = _patrolOrigin.x + _patrolDistance;
-        if (_patrolDirection > 0 && transform.position.x >= rightBound)
-            _patrolDirection = -1;
-        else if (_patrolDirection < 0 && transform.position.x <= leftBound)
-            _patrolDirection = 1;
-        _enemyMovement.Move(Vector2.right * _patrolDirection, _patrolSpeed);
-    }
-
-    public virtual void ChaseTarget()
-    {
-        if (_target == null)
-        {
-            _enemyMovement.StopMovement();
-            return;
-        }
-        int chaseDirection = _target.position.x > transform.position.x ? 1 : -1;
-        if (_enemyPatrol != null && !_enemyPatrol.HasGroundAhead(chaseDirection))
-        {
-            _enemyMovement.StopMovement();
-            return;
-        }
-        _enemyMovement.MoveTo(_target.position, _chaseSpeed, _stopDistance);
     }
 
     protected virtual void LoadMovement()

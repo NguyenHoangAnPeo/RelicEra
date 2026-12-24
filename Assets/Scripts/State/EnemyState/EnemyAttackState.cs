@@ -24,7 +24,7 @@ public class EnemyAttackState : IPhysicsState
             return;
         }
 
-        if (_enemy.ShouldLoseTarget())
+        if (_enemy.EnemyChase.ShouldLoseTarget())
         {
             _enemy.StateMachine.ChangeState(_enemy.PatrolState);
             return;
